@@ -1,4 +1,3 @@
-icon: fa-rocket
 client_tabs:
     launchdaemons-tab:
         view: launchdaemons_tab
