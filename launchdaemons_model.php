@@ -62,12 +62,13 @@ class Launchdaemons_model extends \Model
             foreach ($plist as $daemon){
 
                 // Check if is a user daemon and if processing user daemons is allowed
-                if ( array_key_exists('path', $daemon) && ! empty($daemon['path']) && substr( $daemon['path'], 0, 7 ) === "/Users/" && !conf('user_agents')) {
+                $path = $daemon['path'] ?? '';
+                if (substr($path, 0, 7) === '/Users/' && !conf('user_agents')) {
                     continue;
                 }
 
                 // Check if we should skip this daemon
-                if (preg_match($regex, $daemon['label'])) {
+                if (preg_match($regex, $daemon['label'] ?? '')) {
                     continue;
                 }
 

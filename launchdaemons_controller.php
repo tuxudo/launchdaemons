@@ -32,15 +32,29 @@ class Launchdaemons_controller extends Module_controller
      **/
     public function get_scroll_widget($column)
     {
-        // Remove non-column name characters
-        $column = preg_replace("/[^A-Za-z0-9_\-]/", '', $column);
+        // Sanitize input - fix regex pattern
+        $column = preg_replace("/[^A-Za-z0-9_\-]+/", '', $column);
+        
+        // Whitelist allowed columns to prevent column injection
+        $allowed_columns = [
+            'name', 'label', 'program', 'program_arguments', 'run_at_load', 
+            'keep_alive', 'on_demand', 'start_on_mount', 'watch_paths', 
+            'queue_directories', 'start_interval', 'start_calendar_interval',
+            'machine_services', 'launch_only_once'
+        ];
+        
+        if (empty($column) || !in_array($column, $allowed_columns)) {
+            jsonView([]);
+            return;
+        }
 
-        $sql = "SELECT COUNT(CASE WHEN ".$column." <> '' AND ".$column." IS NOT NULL THEN 1 END) AS count, ".$column." 
+        // Safe to use column name since it's whitelisted
+        $sql = "SELECT COUNT(CASE WHEN `$column` <> '' AND `$column` IS NOT NULL THEN 1 END) AS count, `$column` 
                 FROM launchdaemons
                 LEFT JOIN reportdata USING (serial_number)
                 ".get_machine_group_filter()."
-                AND ".$column." <> '' AND ".$column." IS NOT NULL 
-                GROUP BY ".$column."
+                AND `$column` <> '' AND `$column` IS NOT NULL 
+                GROUP BY `$column`
                 ORDER BY count DESC";
 
         $queryobj = new Launchdaemons_model;
@@ -55,16 +69,20 @@ class Launchdaemons_controller extends Module_controller
     **/
     public function get_tab_data($serial_number = '')
     {
-        // Remove non-serial number characters
-        $serial_number = preg_replace("/[^A-Za-z0-9_\-]/", '', $serial_number);
+        // Sanitize input - fix regex pattern and validate
+        $serial_number = preg_replace("/[^A-Za-z0-9_\-]+/", '', $serial_number);
+        
+        if (empty($serial_number)) {
+            jsonView([]);
+            return;
+        }
 
+        // Use parameterized query to prevent SQL injection
         $sql = "SELECT *
                 FROM launchdaemons 
-                LEFT JOIN reportdata USING (serial_number)
-                ".get_machine_group_filter()."
-                AND serial_number = '$serial_number'";
+                WHERE serial_number = ?";
         
         $queryobj = new Launchdaemons_model;
-        jsonView($queryobj->query($sql));
+        jsonView($queryobj->query($sql, [$serial_number]));
     }
 } // END class Launchdaemon_controller

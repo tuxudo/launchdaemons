@@ -1,4 +1,4 @@
-i18n_title: launchdaemons.report
+i18n_title: launchdaemons.launchdaemons
 js_link: module/launchdaemons/js/launchdaemons
 not_null_column: launchdaemons.label
 table:
